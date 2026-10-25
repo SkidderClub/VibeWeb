@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { parseClient, splitArgs, stripComments } from "../js/source-parser.js";
-import { pickLauncher, parseReview } from "../js/github.js";
+import { latestDownloads, pickLauncher, parseReview } from "../js/github.js";
 
 const fixture = (module) => ({
   "src/module/ModuleManager.java":
@@ -145,18 +145,17 @@ test("the bundled snapshot has complete usable controls across every category", 
   // rename them. Nested profile behavior is checked by the dedicated fixture.
 });
 
-test("launcher selection skips prereleases and source archives and finds previous usable release", () => {
+test("launcher JAR selection skips prereleases, sources, and untrusted asset URLs", () => {
   const launcher = {
-    name: "VibeLauncher.zip",
+    name: "VibeLauncher.jar",
     browser_download_url:
-      "https://github.com/SkidderClub/Vibe/releases/download/v1/VibeLauncher.zip",
+      "https://github.com/SkidderClub/Vibe/releases/download/v1/VibeLauncher.jar",
   };
   const selected = pickLauncher([
     { prerelease: true, assets: [launcher] },
-    { assets: [] },
     {
       tag_name: "v1",
-      assets: [{ name: "VibeLauncher-sources.zip" }, launcher],
+      assets: [{ ...launcher, name: "VibeLauncher-sources.jar" }, launcher],
     },
   ]);
   assert.equal(selected.version, "v1");
@@ -200,7 +199,7 @@ test("only structured, moderated GitHub reviews are published", () => {
   );
 });
 
-test("launcher releases select installers by platform and ignore standalone mod files", () => {
+test("launcher downloads always prefer the JAR over platform installers and ignore client mod prereleases", () => {
   const asset = (name) => ({
     name,
     browser_download_url: `https://github.com/SkidderClub/Vibe/releases/download/v2/${name}`,
@@ -216,11 +215,15 @@ test("launcher releases select installers by platform and ignore standalone mod 
       tag_name: "v2",
       published_at: "2026-10-03T12:00:00Z",
       assets: [
-        asset("VibeLauncher-sources.zip"),
-        asset("VibeLauncher.jar"),
+        asset("VibeLauncher-sources.jar"),
+        asset("VibeLauncher-javadoc.jar"),
+        asset("VibeLauncher-dev.jar"),
         asset("VibeLauncher.exe"),
         asset("VibeLauncher.dmg"),
         asset("VibeLauncher.AppImage"),
+        asset("VibeLauncher.zip"),
+        asset("Vibe.jar"),
+        asset("VibeLauncher.jar"),
       ],
     },
     {
@@ -229,19 +232,24 @@ test("launcher releases select installers by platform and ignore standalone mod 
       assets: [asset("Vibe-1.8.9.jar")],
     },
   ];
-  assert.equal(pickLauncher(releases, "windows").name, "VibeLauncher.exe");
-  assert.equal(pickLauncher(releases, "mac").name, "VibeLauncher.dmg");
-  assert.equal(pickLauncher(releases, "linux").name, "VibeLauncher.AppImage");
+  assert.equal(pickLauncher(releases).name, "VibeLauncher.jar");
   assert.equal(pickLauncher([]), null);
   assert.equal(
     pickLauncher([
-      { name: "Vibe Launcher", assets: [asset("Vibe-1.8.9.jar")] },
+      {
+        name: "Vibe Client",
+        prerelease: true,
+        assets: [asset("Vibe-1.8.9.jar")],
+      },
     ]),
     null,
   );
   assert.equal(
     pickLauncher([
-      { assets: [asset("Vibe-sources.zip"), asset("Vibe-mod.jar")] },
+      {
+        prerelease: true,
+        assets: [asset("Vibe-sources.zip"), asset("Vibe-mod.jar")],
+      },
     ]),
     null,
   );
@@ -250,14 +258,110 @@ test("launcher releases select installers by platform and ignore standalone mod 
       {
         assets: [
           {
-            ...asset("VibeLauncher.exe"),
-            browser_download_url: "https://untrusted.example/file.exe",
+            ...asset("VibeLauncher.jar"),
+            browser_download_url: "https://untrusted.example/file.jar",
           },
         ],
       },
     ]),
     null,
   );
+});
+
+test("regular releases provide generically named launchers while newer mod prereleases never supply downloads or release links", async (t) => {
+  const asset = (name, tag) => ({
+    name,
+    browser_download_url: `https://github.com/SkidderClub/Vibe/releases/download/${tag}/${name}`,
+  });
+  const release = {
+    name: "Vibe 1.2",
+    tag_name: "v1.2",
+    html_url: "https://github.com/SkidderClub/Vibe/releases/tag/v1.2",
+    published_at: "2026-10-20T12:00:00Z",
+    draft: false,
+    prerelease: false,
+    assets: [asset("Vibe-sources.zip", "v1.2"), asset("Vibe.jar", "v1.2")],
+  };
+  const releases = [
+    {
+      ...release,
+      tag_name: "mod-1.3",
+      prerelease: true,
+      published_at: "2026-10-25T12:00:00Z",
+      assets: [asset("Vibe.jar", "mod-1.3")],
+    },
+    {
+      ...release,
+      tag_name: "draft",
+      draft: true,
+      published_at: "2026-10-24T12:00:00Z",
+      assets: [asset("Vibe.exe", "draft")],
+    },
+    {
+      ...release,
+      tag_name: "v1.1",
+      published_at: "2026-10-19T12:00:00Z",
+      assets: [asset("Vibe.exe", "v1.1")],
+    },
+    release,
+  ];
+  const fetch = t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(JSON.stringify(release)),
+  );
+  assert.equal(pickLauncher(releases).version, "v1.2");
+  const result = await latestDownloads();
+  assert.equal(
+    fetch.mock.calls[0].arguments[0],
+    "https://api.github.com/repos/SkidderClub/Vibe/releases/latest",
+  );
+  assert.equal(result.launcher.name, "Vibe.jar");
+  assert.equal(result.launcher.version, "v1.2");
+  assert.equal(
+    result.launcher.browser_download_url,
+    release.assets[1].browser_download_url,
+  );
+  assert.equal(result.release.html_url, release.html_url);
+  assert.equal(
+    pickLauncher([{ ...release, assets: [asset("Vibe.zip", "v1.2")] }]),
+    null,
+  );
+  assert.equal(
+    pickLauncher([{ ...release, assets: [asset("Vibe.tar.gz", "v1.2")] }]),
+    null,
+  );
+});
+
+test("a latest release without a launcher JAR never serves an older JAR", () => {
+  const asset = (name) => ({
+    name,
+    browser_download_url: `https://github.com/SkidderClub/Vibe/releases/download/v1/${name}`,
+  });
+  assert.equal(
+    pickLauncher([
+      {
+        tag_name: "v2",
+        published_at: "2026-10-25T12:00:00Z",
+        assets: [asset("Vibe.exe"), asset("Vibe-sources.jar")],
+      },
+      {
+        tag_name: "v1",
+        published_at: "2026-10-24T12:00:00Z",
+        assets: [asset("VibeLauncher.jar")],
+      },
+    ]),
+    null,
+  );
+});
+
+test("no published regular release keeps the release-page fallback usable", async (t) => {
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response('{"message":"Not Found"}', { status: 404 }),
+  );
+  assert.deepEqual(await latestDownloads(), { launcher: null, release: null });
 });
 
 test("source reader resolves grouped constants and delegating appearance constructors", () => {

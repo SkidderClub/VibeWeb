@@ -463,27 +463,23 @@ async function loadDownload() {
   if (downloading) return;
   downloading = true;
   try {
-    const platform = /Mac/i.test(navigator.platform)
-      ? "mac"
-      : /Linux/i.test(navigator.platform)
-        ? "linux"
-        : "windows";
-    const { launcher, release } = await latestDownloads(platform);
+    const { launcher, release } = await latestDownloads();
     $("#launcher-download").href =
       launcher?.browser_download_url ||
       release?.html_url ||
-      `${REPO_URL}/releases`;
+      `${REPO_URL}/releases/latest`;
     $("#launcher-download span").textContent = launcher
-      ? "Download Vibe Launcher"
+      ? "Download launcher .jar"
       : "Check launcher release";
     $("#launcher-status").textContent = launcher
       ? `${launcher.version} · ${(launcher.size / 1024 / 1024).toFixed(1)} MB · ${launcher.name}`
-      : "The launcher download will appear here as soon as its release is published.";
+      : "The launcher JAR download will appear here as soon as it is attached to the latest release.";
     $("#launcher-badge").textContent = launcher ? "AVAILABLE NOW" : "LAUNCHER";
     $("#launcher-terminal-status").textContent = launcher
       ? "ready when you are"
       : "checking for the next release";
-    $("#latest-release").href = release?.html_url || `${REPO_URL}/releases`;
+    $("#latest-release").href =
+      release?.html_url || `${REPO_URL}/releases/latest`;
     $("#latest-release span").textContent = release
       ? `View release ${release.tag_name}`
       : "View GitHub releases";

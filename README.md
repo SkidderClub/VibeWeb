@@ -42,11 +42,11 @@ If the checkout already exists, use `git -C .cache/vibe-source pull --ff-only` f
 
 ## Downloads
 
-Vibe is distributed through the launcher. The single download card checks the latest 30 public, stable releases in **SkidderClub/Vibe**, newest publication first.
+Vibe is distributed through the launcher. Regular GitHub releases in **SkidderClub/Vibe** contain the launcher; client mod JARs are published as prereleases. The website checks GitHub's `/releases/latest` endpoint, which returns the latest regular release without being limited by the number of newer client prereleases. Drafts and prereleases never supply its download or latest-release link.
 
-The launcher button automatically selects a release installer (`.exe`, `.msi`, `.dmg`, `.pkg`, `.AppImage`, `.deb`, or `.rpm`) or a launcher-named `.jar`, `.zip`, or `.tar.gz`. Name archive assets with `Launcher` (for example `VibeLauncher.zip`) so they can be distinguished from mod/source archives. Windows, macOS, and Linux installers are preferred according to the visitor's platform.
+The launcher button selects the attached `.jar` from the latest regular release on every platform. If several JARs exist, a launcher-named JAR is preferred; a generic name such as `Vibe.jar` also works. Source, javadoc, debug, development, and unmapped JARs are excluded. Clicking the button follows the direct GitHub asset URL to start the JAR download. If the latest release has no launcher JAR, the button opens that release instead of silently downloading an older version.
 
-Publish the launcher as a stable GitHub release with its download file attached. The site checks once per minute while visible, when returning to the tab, and when **Refresh downloads** is clicked. Until a file is published, the enabled button opens GitHub releases. **View latest GitHub release** links to the newest release and its complete asset list. Failed API requests retain working download links.
+Publish the launcher as a regular GitHub release with its download file attached, and mark client mod releases as prereleases. The site checks once per minute while visible, when returning to the tab, and when **Refresh downloads** is clicked. Until a file is published, the enabled button opens GitHub's latest regular release. **View latest GitHub release** links to the newest regular release and its complete asset list. Failed API requests retain working download links.
 
 ## Discord
 

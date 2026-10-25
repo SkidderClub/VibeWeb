@@ -10,12 +10,15 @@ export async function request(url, json = true) {
     signal: AbortSignal.timeout(15000),
     headers: json ? { Accept: "application/vnd.github+json" } : {},
   });
-  if (!response.ok)
-    throw new Error(
+  if (!response.ok) {
+    const error = new Error(
       response.status === 403 || response.status === 429
         ? "GitHub request limit reached"
         : `Request failed (${response.status})`,
     );
+    error.status = response.status;
+    throw error;
+  }
   return json ? response.json() : response.text();
 }
 
@@ -75,6 +78,8 @@ export async function checkSource(current, report = () => {}) {
 }
 
 export function publicReleases(releases) {
+  // Regular releases distribute the launcher. Prereleases distribute the client
+  // mod JAR and must never supply website downloads or the latest-release link.
   return releases
     .filter((r) => !r.draft && !r.prerelease)
     .sort(
@@ -84,50 +89,40 @@ export function publicReleases(releases) {
     );
 }
 
-export function pickLauncher(releases, platform = "windows") {
-  const preferred =
-    {
-      windows: /\.(?:exe|msi)$/i,
-      mac: /\.(?:dmg|pkg)$/i,
-      linux: /\.(?:appimage|deb|rpm)$/i,
-    }[platform] || /\.(?:exe|msi)$/i;
-  for (const release of publicReleases(releases)) {
-    const assets = (release.assets || []).filter(
-      (asset) =>
-        asset.browser_download_url?.startsWith(
-          `${REPO_URL}/releases/download/`,
-        ) &&
-        !/(?:sources?|javadoc|checksums?|sha256|symbols)/i.test(asset.name) &&
-        (/\.(?:exe|msi|dmg|pkg|appimage|deb|rpm)$/i.test(asset.name) ||
-          ((/launcher/i.test(asset.name) ||
-            (/launcher/i.test(release.name || "") &&
-              !/(?:1\.8\.9|forge|[-_]mod(?:[._-]|$))/i.test(asset.name))) &&
-            /\.(?:jar|zip|tar\.gz)$/i.test(asset.name))),
-    );
-    const asset =
-      assets.find((a) => preferred.test(a.name)) ||
-      assets.find(
-        (a) =>
-          /launcher/i.test(a.name) &&
-          !/\.(?:exe|msi|dmg|pkg|appimage|deb|rpm)$/i.test(a.name),
-      ) ||
-      assets[0];
-    if (asset)
-      return {
-        ...asset,
-        version: release.tag_name,
-        releaseUrl: release.html_url,
-      };
-  }
+export function pickLauncher(releases) {
+  const release = publicReleases(releases)[0];
+  if (!release) return null;
+  const assets = (release.assets || []).filter(
+    (asset) =>
+      asset.browser_download_url?.startsWith(
+        `${REPO_URL}/releases/download/`,
+      ) &&
+      !/(?:sources?|javadoc|checksums?|sha256|symbols|[-_.](?:dev|debug|unmapped)(?:[-_.]|$))/i.test(
+        asset.name,
+      ) &&
+      /\.jar$/i.test(asset.name),
+  );
+  const asset = assets.find((a) => /launcher/i.test(a.name)) || assets[0];
+  if (asset)
+    return {
+      ...asset,
+      version: release.tag_name,
+      releaseUrl: release.html_url,
+    };
   return null;
 }
 
-export async function latestDownloads(platform) {
-  const releases = await request(`${API}/releases?per_page=30`);
-  return {
-    launcher: pickLauncher(releases, platform),
-    release: publicReleases(releases)[0] || null,
-  };
+export async function latestDownloads() {
+  try {
+    // GitHub resolves the newest regular release even when many newer client
+    // prereleases exist. Link directly to its attached launcher JAR.
+    const release =
+      publicReleases([await request(`${API}/releases/latest`)])[0] || null;
+    return { launcher: pickLauncher(release ? [release] : []), release };
+  } catch (error) {
+    if (error.status === 404) return { launcher: null, release: null };
+    throw error;
+  }
 }
 
 export function parseReview(issue) {
