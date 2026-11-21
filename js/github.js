@@ -78,8 +78,6 @@ export async function checkSource(current, report = () => {}) {
 }
 
 export function publicReleases(releases) {
-  // Regular releases distribute the launcher. Prereleases distribute the client
-  // mod JAR and must never supply website downloads or the latest-release link.
   return releases
     .filter((r) => !r.draft && !r.prerelease)
     .sort(
@@ -90,35 +88,42 @@ export function publicReleases(releases) {
 }
 
 export function pickLauncher(releases) {
-  const release = publicReleases(releases)[0];
-  if (!release) return null;
-  const assets = (release.assets || []).filter(
-    (asset) =>
-      asset.browser_download_url?.startsWith(
-        `${REPO_URL}/releases/download/`,
-      ) &&
-      !/(?:sources?|javadoc|checksums?|sha256|symbols|[-_.](?:dev|debug|unmapped)(?:[-_.]|$))/i.test(
-        asset.name,
-      ) &&
-      /\.jar$/i.test(asset.name),
-  );
-  const asset = assets.find((a) => /launcher/i.test(a.name)) || assets[0];
-  if (asset)
-    return {
-      ...asset,
-      version: release.tag_name,
-      releaseUrl: release.html_url,
-    };
+  for (const release of publicReleases(releases)) {
+    if (!release.tag_name) continue;
+    const tag = encodeURIComponent(release.tag_name);
+    const asset = release.assets?.find(
+      ({ name, state, browser_download_url }) =>
+        /^VibeLauncher(?:-\d+(?:\.\d+)*)?\.jar$/i.test(name) &&
+        (!state || state === "uploaded") &&
+        browser_download_url === `${REPO_URL}/releases/download/${tag}/${name}`,
+    );
+    if (asset)
+      return {
+        ...asset,
+        version: release.tag_name,
+        releaseUrl: `${REPO_URL}/releases/tag/${tag}`,
+      };
+  }
   return null;
 }
 
 export async function latestDownloads() {
   try {
-    // GitHub resolves the newest regular release even when many newer client
-    // prereleases exist. Link directly to its attached launcher JAR.
-    const release =
-      publicReleases([await request(`${API}/releases/latest`)])[0] || null;
-    return { launcher: pickLauncher(release ? [release] : []), release };
+    // Forge and launcher builds are published separately in the same repository.
+    const releases = [];
+    const pageSize = 100;
+    for (let page = 1; ; page++) {
+      const batch = await request(
+        `${API}/releases?per_page=${pageSize}&page=${page}`,
+      );
+      releases.push(...batch);
+      if (batch.length < pageSize) break;
+    }
+    const launcher = pickLauncher(releases);
+    const release = launcher
+      ? releases.find(({ tag_name }) => tag_name === launcher.version)
+      : null;
+    return { launcher, release };
   } catch (error) {
     if (error.status === 404) return { launcher: null, release: null };
     throw error;

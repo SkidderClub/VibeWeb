@@ -463,29 +463,19 @@ async function loadDownload() {
   if (downloading) return;
   downloading = true;
   try {
-    const { launcher, release } = await latestDownloads();
-    $("#launcher-download").href =
-      launcher?.browser_download_url ||
-      release?.html_url ||
-      `${REPO_URL}/releases/latest`;
-    $("#launcher-download span").textContent = launcher
-      ? "Download launcher .jar"
-      : "Check launcher release";
-    $("#launcher-status").textContent = launcher
-      ? `${launcher.version} · ${(launcher.size / 1024 / 1024).toFixed(1)} MB · ${launcher.name}`
-      : "The launcher JAR download will appear here as soon as it is attached to the latest release.";
-    $("#launcher-badge").textContent = launcher ? "AVAILABLE NOW" : "LAUNCHER";
-    $("#launcher-terminal-status").textContent = launcher
-      ? "ready when you are"
-      : "checking for the next release";
-    $("#latest-release").href =
-      release?.html_url || `${REPO_URL}/releases/latest`;
-    $("#latest-release span").textContent = release
-      ? `View release ${release.tag_name}`
-      : "View GitHub releases";
+    const { launcher } = await latestDownloads();
+    if (!launcher) {
+      $("#launcher-status").textContent =
+        "Using the last known launcher release.";
+      return;
+    }
+    $("#launcher-download").href = launcher.browser_download_url;
+    $("#latest-release").href = launcher.releaseUrl;
+    $("#launcher-status").textContent =
+      `${launcher.version} · ${(launcher.size / 1024 / 1024).toFixed(1)} MB · ${launcher.name}`;
   } catch {
     $("#launcher-status").textContent =
-      "Release check unavailable. Open GitHub to get the latest launcher.";
+      "Update check unavailable. You can still download the launcher.";
   } finally {
     downloading = false;
   }

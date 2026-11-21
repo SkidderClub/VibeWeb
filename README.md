@@ -42,11 +42,9 @@ If the checkout already exists, use `git -C .cache/vibe-source pull --ff-only` f
 
 ## Downloads
 
-Vibe is distributed through the launcher. Regular GitHub releases in **SkidderClub/Vibe** contain the launcher; client mod JARs are published as prereleases. The website checks GitHub's `/releases/latest` endpoint, which returns the latest regular release without being limited by the number of newer client prereleases. Drafts and prereleases never supply its download or latest-release link.
+The Download button links directly to the newest published stable release in **SkidderClub/Vibe** that contains `VibeLauncher.jar` or `VibeLauncher-<version>.jar`. The site checks the GitHub release list because Forge and launcher builds share the repository. **View launcher release** opens the release that supplies the download.
 
-The launcher button selects the attached `.jar` from the latest regular release on every platform. If several JARs exist, a launcher-named JAR is preferred; a generic name such as `Vibe.jar` also works. Source, javadoc, debug, development, and unmapped JARs are excluded. Clicking the button follows the direct GitHub asset URL to start the JAR download. If the latest release has no launcher JAR, the button opens that release instead of silently downloading an older version.
-
-Publish the launcher as a regular GitHub release with its download file attached, and mark client mod releases as prereleases. The site checks once per minute while visible, when returning to the tab, and when **Refresh downloads** is clicked. Until a file is published, the enabled button opens GitHub's latest regular release. **View latest GitHub release** links to the newest regular release and its complete asset list. Failed API requests retain working download links.
+The page starts with the direct launcher download from the `release` tag, so the button works before JavaScript loads. The site checks for updates once per minute while visible, when returning to the tab, and when **Refresh downloads** is clicked. If a check fails, the links keep their last known launcher URLs.
 
 ## Discord
 
