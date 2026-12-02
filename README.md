@@ -10,7 +10,7 @@ Requires Node.js 22 or later:
 node scripts/serve.mjs
 ```
 
-Open **http://127.0.0.1:4173**. Use a local server rather than opening `index.html` with `file://`, because browser modules and source JSON use HTTP. `npm start` also works; in Windows PowerShell with restricted script execution, use `npm.cmd start`.
+Open **http://127.0.0.1:4173** to preview the full site, including the module playground and automatic release checks. The download link and thank-you dialog also work when you open `index.html` directly. `npm start` also works; in Windows PowerShell with restricted script execution, use `npm.cmd start`.
 
 ## Publish on GitHub Pages
 
@@ -46,9 +46,11 @@ The Download button links directly to the newest published stable release in **S
 
 The page starts with the direct launcher download from the `release` tag, so the button works before JavaScript loads. The site checks for updates once per minute while visible, when returning to the tab, and when **Refresh downloads** is clicked. If a check fails, the links keep their last known launcher URLs.
 
+Clicking the launcher download opens a thank-you dialog in the current page while the direct JAR download starts in the background. The dialog explains that Java 8 or newer opens the launcher and that the launcher prepares a private Java 8 runtime for Minecraft. This matches the upstream [Vibe launcher instructions](https://github.com/SkidderClub/Vibe/blob/main/launcher/README.md).
+
 ## Discord
 
-The header, mobile navigation, hero, and footer link to the invite from Vibe's README: `https://dsc.gg/vibe-skidder-club`.
+The header, mobile navigation, hero, download dialog, and footer link to the invite from Vibe's README: `https://dsc.gg/vibe-skidder-club`.
 
 ## Featured reviews
 

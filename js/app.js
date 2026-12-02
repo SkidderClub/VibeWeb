@@ -157,22 +157,6 @@ $$("[data-open-themes]").forEach((button) =>
     $("#theme-dialog").showModal();
   }),
 );
-$$("[data-close-dialog]").forEach((button) =>
-  button.addEventListener("click", () => button.closest("dialog").close()),
-);
-$$("dialog").forEach((dialog) =>
-  dialog.addEventListener("click", (event) => {
-    if (event.target !== dialog) return;
-    const r = dialog.getBoundingClientRect();
-    if (
-      event.clientX < r.left ||
-      event.clientX > r.right ||
-      event.clientY < r.top ||
-      event.clientY > r.bottom
-    )
-      dialog.close();
-  }),
-);
 $(".mobile-menu-button").addEventListener("click", () => {
   const open = $("#mobile-nav").hidden;
   $("#mobile-nav").hidden = !open;

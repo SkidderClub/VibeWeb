@@ -20,13 +20,58 @@
   height: 11px;
   vertical-align: middle;
 }
-.hero-community {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 20px;
+.hero-community-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.hero-community-actions .button {
+  min-height: 38px;
+  padding: 8px 12px;
+  gap: 10px;
+  font-size: 11px;
+}
+.hero-community-actions .icon {
+  width: 13px;
+  height: 13px;
+}
+.hero-community-note {
+  margin-top: 9px;
+  color: var(--muted);
   font-size: 12px;
+  line-height: 1.5;
+}
+.download-dialog {
+  width: min(500px, calc(100vw - 24px));
+}
+.download-dialog > p {
+  margin-top: 20px;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.download-dialog > p strong {
   color: var(--accent);
+}
+.download-dialog .download-dialog-signoff {
+  color: var(--accent);
+  font-weight: 700;
+}
+.download-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+.download-dialog-actions .button {
+  min-height: 43px;
+  font-size: 13px;
+}
+.download-dialog .download-dialog-community {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
 }
 .release-links {
   display: flex;
