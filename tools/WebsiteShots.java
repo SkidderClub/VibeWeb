@@ -190,18 +190,14 @@ public final class WebsiteShots {
         screen(context, "KeybindEditor", () -> new KeybindScreen(null));
         attempt("ConfigEditor", () -> {
             context.runOnClient(c -> c.gui.setScreen(new ConfigEditorScreen(null)));
-            for (String name : List.of("Bedwars", "Crystal PVP", "Survival")) {
-                context.waitTicks(4);
-                context.runOnClient(c -> {
-                    c.gui.screen().children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
-                            .filter(box -> box.getMessage().getString().equals("Name")).findFirst().orElseThrow().setValue(name);
-                    press(c, "New", 1);
-                });
-            }
+            context.runOnClient(c -> {
+                try { for (String name : List.of("Bedwars", "Crystal PVP", "Survival")) VibeFabric.saveProfile(name); }
+                catch (java.io.IOException e) { throw new RuntimeException(e); }
+            });
             context.waitTicks(4);
             context.runOnClient(c -> c.gui.setScreen(new ConfigEditorScreen(null)));
             context.waitTicks(30);
-            context.runOnClient(c -> press(c, "Crystal PVP", 1));
+            context.runOnClient(c -> press(c, "Crystal PVP.json", 1));
             context.waitTicks(10);
             shot(context, "ConfigEditor");
         });
@@ -288,9 +284,6 @@ public final class WebsiteShots {
             context.runOnClient(c -> {
                 c.gui.setScreen(null);
                 c.gui.hud.getChat().clearMessages(true);
-                var details = new Properties();
-                details.setProperty("hud.watermark.Watermark Details", "Version,Time");
-                VibeFabric.HUD.load(details);
                 var target = c.level.getEntity(264100) instanceof RemotePlayer p ? p : dummy(c, 264100, "VibePreview", .6, 4);
                 VibeFabric.HUD.recordAttack(c, target);
                 VibeFabric.HUD.notifyToggle("Scaffold", true);
@@ -298,6 +291,7 @@ public final class WebsiteShots {
             });
             context.waitTicks(16);
             shot(context, "HUD" + preset.title.replace(" ", ""));
+            context.waitTicks(80);
         });
         attempt("HUDEditor", () -> {
             context.runOnClient(c -> {
@@ -329,13 +323,13 @@ public final class WebsiteShots {
         items(server);
         context.runOnClient(c -> { VibeFabric.HUD.elements.forEach(e -> e.shown.set("Off")); var old = c.level.getEntity(264100); if (old != null) old.discard();
             m.players.module.enabled().set("On"); });
-        for (String mode : List.of("2D,Skeletal", "N an o", "Fire", "Glass", "Glow", "Waves")) attempt("esp " + mode, () -> {
+        for (String mode : List.of("2D,Skeletal", "N an o", "ShaderFire", "ShaderGlass", "ShaderGlow", "ShaderWaves")) attempt("esp " + mode, () -> {
             context.runOnClient(c -> {
                 m.players.modes.set(mode);
                 if (c.level.getEntity(264201) == null) { dummy(c, 264201, "VibeGhost", -2.2, 5.5); dummy(c, 264202, "VibePreview", .4, 4.6); dummy(c, 264203, "VibeFriend", 2.8, 6.5); }
             });
             context.waitTicks(30);
-            shot(context, "ESP" + mode.replaceAll("[ ,]", ""));
+            shot(context, "ESP" + mode.replaceAll("[ ,]|Shader", ""));
         });
         attempt("knives", () -> {
             var v = m.visuals; var s = v.animation;
@@ -367,7 +361,10 @@ public final class WebsiteShots {
             context.runOnClient(c -> {
                 m.fullbright.enabled().set("Off");
                 m.visuals.ambience.enabled().set("On");
-                for (var o : m.visuals.ambience.options()) System.out.println("WEBSHOT ambience " + o.label() + " = " + o.value() + " " + o.choices());
+                for (var o : m.visuals.ambience.options()) {
+                    if (o.label().equals("Effects")) o.set("Time,Custom Moon,Polar Lights,Shooting Stars");
+                    if (o.label().equals("Time Mode")) o.set("Midnight");
+                }
             });
             context.waitTicks(40);
             shot(context, "Ambience");
@@ -453,7 +450,7 @@ public final class WebsiteShots {
     private static void press(Minecraft c, String name, int button) {
         c.setLastInputType(net.minecraft.client.InputType.MOUSE);
         var b = c.gui.screen().children().stream().filter(AbstractButton.class::isInstance).map(AbstractButton.class::cast)
-                .filter(x -> x.getMessage().getString().equalsIgnoreCase(name)).findFirst().orElseThrow(() -> new AssertionError("Missing " + name));
+                .filter(x -> x.getMessage().getString().equalsIgnoreCase(name)).findFirst().orElseThrow(() -> new AssertionError("Missing " + name + " in " + c.gui.screen().children().stream().filter(AbstractButton.class::isInstance).map(q -> ((AbstractButton) q).getMessage().getString()).toList()));
         var e = mouse(b.getX() + Math.min(12, b.getWidth() / 2.0), b.getY() + b.getHeight() / 2.0, button);
         c.gui.screen().mouseClicked(e, false);
         if (c.gui.screen() != null) c.gui.screen().mouseReleased(e);
