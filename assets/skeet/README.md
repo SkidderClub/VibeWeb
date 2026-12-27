@@ -1,6 +1,6 @@
 # Skeet asset sources
 
-The category icons in `icons/` are copied unchanged from [SkidderClub/Vibe](https://github.com/SkidderClub/Vibe/tree/1c10b9d/src/main/resources/assets/minecraft/client/icons), commit `1c10b9d`.
+`smp.svg` and `crystal.svg` are the SMP and Crystal PVP symbols from `fabric/src/main/resources/assets/vibe/codex/icons.svg` on Vibe main. The other category icons in `icons/` are copied unchanged from [SkidderClub/Vibe](https://github.com/SkidderClub/Vibe/tree/1c10b9d/src/main/resources/assets/minecraft/client/icons), commit `1c10b9d`.
 
 `js/skeet.js` and `css/updates.css` port the geometry and colors from `VibeClickGui.java`: `drawSkeet`, `drawSkeetModule`, `drawSkeetCategoryIcon`, `drawSettingAt`, and `drawSkeetAccentLine`. The original virtual board is 380 × 355 Minecraft GUI pixels, with a 5-pixel top edge, a 50-pixel sidebar, 32-pixel icons, 15-pixel module rows, and 5-pixel gaps. Both website previews share this renderer.
 

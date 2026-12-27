@@ -1,6 +1,7 @@
-import { checkSource, latestDownloads, REPO_URL } from "./github.js";
+import { latestDownloads, REPO_URL } from "./github.js";
 import { THEMES, findTheme } from "./themes.js";
 import { SkeetGUI } from "./skeet.js";
+import { GALLERIES } from "./galleries.js";
 
 const $ = (selector) => document.querySelector(selector),
   $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -223,14 +224,13 @@ document.addEventListener("visibilitychange", resumeTyping);
 reducedMotion.addEventListener("change", resumeTyping);
 typeMotto();
 
-let client = null,
-  busy = false;
+let client = null;
 const playground = new SkeetGUI($("#skeet-window"), {
   id: "playground",
   onChange: (state) => {
     $("#category-title").textContent = state.category;
     $("#module-summary").textContent =
-      `${state.shown} modules shown · ${state.settings} settings · ${state.enabled} enabled in preview`;
+      `${state.shown} modules shown, ${state.enabled} enabled`;
   },
 });
 const heroGUI = new SkeetGUI($("#hero-skeet"), { id: "hero" });
@@ -257,7 +257,7 @@ $("#skeet-window").addEventListener("skeet-category-change", () => {
 });
 $("#reset-demo").addEventListener("click", () => {
   playground.reset();
-  toast("Playground reset to source defaults");
+  toast("Playground reset");
 });
 document.addEventListener("keydown", (event) => {
   if (
@@ -279,111 +279,79 @@ function syncStatus(message, healthy = true) {
   if (!healthy) dot.style.background = "#8b927f";
   $("#sync-status").replaceChildren(dot, document.createTextNode(message));
 }
-async function sync() {
-  if (!client || busy) return;
-  busy = true;
-  $("#sync-button").disabled = true;
-  syncStatus("Checking latest Vibe source…");
-  try {
-    const updated = await checkSource(client, (message) => syncStatus(message));
-    if (updated.sha !== client.sha) {
-      // Clear obsolete settings instead of carrying incompatible values into a new schema.
-
-      renderClient(updated);
-      saveStorage("vibe-source-v1", updated);
-    }
-    syncStatus(
-      `Synced with GitHub · ${client.sha.slice(0, 7)} · ${client.modules.length} modules / ${client.settingCount} settings`,
-    );
-  } catch (error) {
-    console.warn("Vibe source sync:", error.message);
-    syncStatus(
-      `Snapshot ${client.sha.slice(0, 7)} · Live update unavailable. Retry with Refresh.`,
-      false,
-    );
-  } finally {
-    busy = false;
-    $("#sync-button").disabled = false;
-  }
-}
 async function loadClient() {
   try {
     const response = await fetch("data/client.json");
-    if (!response.ok) throw new Error("Snapshot unavailable");
-    const bundled = await response.json(),
-      cached = readStorage("vibe-source-v1");
-    const data =
-      cached?.schemaVersion === 1 &&
-      cached.parserVersion === bundled.parserVersion &&
-      Array.isArray(cached.modules) &&
-      Array.isArray(cached.categories) &&
-      cached.modules.length &&
-      Date.parse(cached.generatedAt) > Date.parse(bundled.generatedAt)
-        ? cached
-        : bundled;
-    renderClient(data);
+    if (!response.ok) throw new Error("Module list unavailable");
+    renderClient(await response.json());
     syncStatus(
-      `Source snapshot ${data.sha.slice(0, 7)} · Checking for updates…`,
+      `${client.modules.length} modules and ${client.settingCount} settings from Vibe ${client.version}`,
     );
-    await sync();
   } catch (error) {
     $("#skeet-window").replaceChildren(
-      node(
-        "p",
-        "empty-search",
-        "The module library could not load. Reload this page to try again.",
-      ),
+      node("p", "empty-search", "The modules could not load. Reload the page."),
     );
-    syncStatus("Module library unavailable. Check your connection.", false);
+    syncStatus("The modules could not load", false);
     console.warn(error.message);
   }
 }
-$("#sync-button").addEventListener("click", () =>
-  client ? sync() : loadClient(),
-);
-setInterval(
-  () => {
-    if (!document.hidden) sync();
-  },
-  5 * 60 * 1000,
-);
 loadClient();
 
-const galleries = {
-  clickgui: ["Skeet", "Futuristic", "Neverlose", "Augustus", "Xanax"].map(
-    (file) => ({
-      name: file === "Neverlose" ? "NeverLose" : file,
-      path: `assets/screenshots/ClickGUIs/${file}.png`,
-    }),
-  ),
-  other: [
-    ["HUDEditor", "HUD Editor"],
-    ["ESPPreview", "ESP Preview"],
-    ["CosmeticEditor", "Cosmetics Editor"],
-    ["CosmeticPreview", "Cosmetics Preview"],
-    ["ConfigEditor", "Config Editor"],
-    ["FriendEditor", "Friend Editor"],
-    ["InventoryEditor", "Inventory Editor"],
-    ["KeybindManager", "Keybind Manager"],
-    ["MainMenu", "Main Menu"],
-    ["NESEmulator", "NES Emulator"],
-    ["GTA7", "GTA7"],
-    ["GameRequest", "Game Request"],
-    ["TicTacToe", "Tic Tac Toe"],
-    ["Slots", "Slots"],
-  ].map(([file, name]) => ({
-    name,
-    path: `assets/screenshots/OtherGUIs/${file}.png`,
-  })),
-};
+function galleryPanel({ id, title }) {
+  const panel = node("article", "showcase-panel");
+  panel.id = id;
+  const header = node("header", "showcase-panel-header");
+  header.append(node("h3", "", title), node("span", "gallery-counter"));
+  const select = node("select", "gallery-select");
+  select.setAttribute("aria-label", title + " screenshot");
+  const wrap = node("div", "showcase-image-wrap"),
+    open = node("button", "showcase-open"),
+    image = node("img", "showcase-image");
+  image.loading = "lazy";
+  image.width = 1920;
+  image.height = 1080;
+  open.append(image);
+  const arrows = [
+    ["prev", "Previous", "‹"],
+    ["next", "Next", "›"],
+  ].map(([side, label, sign]) => {
+    const button = node(
+      "button",
+      `showcase-${side} gallery-arrow ${side}`,
+      sign,
+    );
+    button.setAttribute("aria-label", `${label} ${title} screenshot`);
+    return button;
+  });
+  const zoom = node("span", "showcase-zoom");
+  zoom.append(icon("external"));
+  wrap.append(open, ...arrows, zoom);
+  const caption = node("div", "showcase-image-caption");
+  caption.append(
+    node("strong", "showcase-image-name"),
+    node("span", "", "Click to enlarge"),
+  );
+  panel.append(
+    header,
+    select,
+    wrap,
+    caption,
+    node("div", "showcase-thumbnails"),
+  );
+  return panel;
+}
 function openLightbox(item) {
   $("#lightbox-image").src = item.path;
-  $("#lightbox-image").alt = "Vibe " + item.name + " interface in Minecraft";
-  $("#lightbox-caption").textContent = item.name + " / Vibe Client";
+  $("#lightbox-image").alt = item.name + " in Vibe 26.4";
+  $("#lightbox-caption").textContent = item.name;
   $("#lightbox").showModal();
 }
-$$("[data-gallery]").forEach((panel) => {
-  const list = galleries[panel.dataset.gallery],
+GALLERIES.forEach((gallery) => {
+  const panel = galleryPanel(gallery),
+    list = gallery.items.map(([file, name]) => ({
+      name,
+      path: `assets/screenshots/26.4/${file}.webp`,
+    })),
     select = panel.querySelector("select"),
     image = panel.querySelector(".showcase-image");
   let index = 0;
@@ -406,12 +374,13 @@ $$("[data-gallery]").forEach((panel) => {
     return button;
   });
   panel.querySelector(".showcase-thumbnails").append(...thumbnails);
+  $(".showcase-grid").append(panel);
   function show(next) {
     index = (next + list.length) % list.length;
     const item = list[index];
     select.value = index;
     image.src = item.path;
-    image.alt = "Vibe " + item.name + " interface in Minecraft";
+    image.alt = item.name + " in Vibe 26.4";
     panel.querySelector(".showcase-image-name").textContent = item.name;
     panel
       .querySelector(".showcase-open")
@@ -437,7 +406,7 @@ $$("[data-gallery]").forEach((panel) => {
     .addEventListener("click", () => openLightbox(list[index]));
   image.addEventListener("error", () => {
     panel.querySelector(".showcase-image-name").textContent =
-      "Image unavailable — choose another screenshot";
+      "This picture could not load";
   });
   show(0);
 });
@@ -450,16 +419,16 @@ async function loadDownload() {
     const { launcher } = await latestDownloads();
     if (!launcher) {
       $("#launcher-status").textContent =
-        "Using the last known launcher release.";
+        "VibeLauncher.jar 2.5.0";
       return;
     }
     $("#launcher-download").href = launcher.browser_download_url;
     $("#latest-release").href = launcher.releaseUrl;
     $("#launcher-status").textContent =
-      `${launcher.version} · ${(launcher.size / 1024 / 1024).toFixed(1)} MB · ${launcher.name}`;
+      `${launcher.name} ${launcher.version.replace("launcher-v", "")}, ${(launcher.size / 1024 / 1024).toFixed(1)} MB`;
   } catch {
     $("#launcher-status").textContent =
-      "Update check unavailable. You can still download the launcher.";
+      "Could not check for a newer version. The download still works.";
   } finally {
     downloading = false;
   }
@@ -518,7 +487,7 @@ $("#review-form").addEventListener("submit", (event) => {
   const rating = $("#review-rating").value;
   const body = `Rating: ${rating}/5\n\n### Review\n${review}\n\n### Client version\n${client?.version || "Not specified"}\n\nSubmitted via the Vibe website.`;
   const params = new URLSearchParams({
-    title: `[Review] ${rating}/5 — My Vibe experience`,
+    title: `[Review] ${rating}/5 for Vibe`,
     body,
   });
   // Navigate in the same tab so popup blockers cannot discard the review draft.

@@ -1,5 +1,3 @@
-import { parseClient } from "./source-parser.js";
-
 export const REPOSITORY = "SkidderClub/Vibe";
 export const REPO_URL = `https://github.com/${REPOSITORY}`;
 const API = `https://api.github.com/repos/${REPOSITORY}`;
@@ -20,61 +18,6 @@ export async function request(url, json = true) {
     throw error;
   }
   return json ? response.json() : response.text();
-}
-
-export async function checkSource(current, report = () => {}) {
-  const repo = await request(API);
-  const branch = repo.default_branch;
-  const ref = await request(
-    `${API}/git/ref/heads/${encodeURIComponent(branch)}`,
-  );
-  const sha = ref.object.sha;
-  if (sha === current.sha) return current;
-  report("New client update found. Loading modules…");
-  const tree = await request(`${API}/git/trees/${sha}?recursive=1`);
-  if (tree.truncated)
-    throw new Error("GitHub returned an incomplete source tree");
-  const paths = tree.tree
-    .filter(
-      (file) =>
-        file.type === "blob" &&
-        ((file.path.endsWith(".java") &&
-          (file.path.startsWith("src/main/java/dev/vibe/module/") ||
-            file.path.startsWith("src/main/java/dev/vibe/setting/") ||
-            file.path === "src/main/java/dev/vibe/hud/ArrayListSettings.java" ||
-            file.path === "src/main/java/dev/vibe/Vibe.java")) ||
-          file.path === "build.gradle"),
-    )
-    .map((file) => file.path);
-  const sources = {};
-  let cursor = 0,
-    completed = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(6, paths.length) }, async () => {
-      while (cursor < paths.length) {
-        const path = paths[cursor++];
-        sources[path] = await request(
-          `https://raw.githubusercontent.com/${REPOSITORY}/${sha}/${path}`,
-          false,
-        );
-        completed++;
-        if (completed % 15 === 0)
-          report(`Updating module library… ${completed}/${paths.length}`);
-      }
-    }),
-  );
-  const data = parseClient(sources, {
-    repository: REPOSITORY,
-    sha,
-    branch,
-    generatedAt: new Date().toISOString(),
-  });
-  if (
-    !data.modules.length ||
-    data.modules.some((module) => !module.name || !module.category)
-  )
-    throw new Error("Incomplete source update");
-  return data;
 }
 
 export function publicReleases(releases) {

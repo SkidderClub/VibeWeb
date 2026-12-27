@@ -2,13 +2,14 @@
 // Coordinates below are Minecraft GUI pixels; one scale applies to the whole
 // board so the icon rail, glyphs, cards, and controls keep the source geometry.
 const ICONS = {
-  COMBAT: "combat",
-  VISUAL: "visuals",
-  MOVEMENT: "movement",
-  WORLD: "world",
-  MEME: "meme",
-  CLIENT: "utilities",
-  SCRIPTS: "scripts",
+  COMBAT: "combat.png",
+  VISUAL: "visuals.png",
+  MOVEMENT: "movement.png",
+  WORLD: "world.png",
+  SMP: "smp.svg",
+  "CRYSTAL PVP": "crystal.svg",
+  MEME: "meme.png",
+  CLIENT: "utilities.png",
 };
 const element = (tag, cls, text) => {
   const el = document.createElement(tag);
@@ -19,7 +20,7 @@ const element = (tag, cls, text) => {
 const compact = (n) =>
   Math.abs(n - Math.round(n)) < 0.001 ? String(Math.round(n)) : n.toFixed(2);
 
-// A limited, non-executing interpreter for the source's visibility predicates.
+// A limited, non-executing interpreter for the exported visibility conditions.
 // Unrecognized predicates stay visible, keeping every imported control reachable.
 function conditionVisible(expression, module, state) {
   if (!expression) return true;
@@ -29,33 +30,7 @@ function conditionVisible(expression, module, state) {
       state.values.has(s.id) ? state.values.get(s.id) : s.default,
     ]),
   );
-  const byName = (name) => {
-    const setting = module.settings.find((s) => s.name === name);
-    return setting ? values.get(setting.variable) : undefined;
-  };
-  const selectedProfile =
-    { Players: 0, Friends: 1, Targets: 2 }[byName("Edit Appearance")] ?? 0;
-  const usesDefaults = (profile) =>
-    !!byName(
-      profile === 1
-        ? "Friends/Teams Use Player Defaults"
-        : "Targets Use Player Defaults",
-    );
   let text = expression;
-  if (module.id === "EspModule") {
-    text = text.replace(/profileSelected\(([012])\)/g, (_, profile) =>
-      String(selectedProfile === Number(profile)),
-    );
-    text = text.replace(
-      /visibleFor\(([012])\s*,\s*"([^"]+)"\)/g,
-      (_, profile, mode) =>
-        String(
-          selectedProfile === Number(profile) &&
-            (byName("ESP Modes") || []).includes(mode) &&
-            (Number(profile) === 0 || !usesDefaults(Number(profile))),
-        ),
-    );
-  }
   text = text.replace(
     /\b(\w+)\.(getInt|getDouble|getValue)\(\)/g,
     (all, key) =>
@@ -230,7 +205,7 @@ export class SkeetGUI {
     this.states.clear();
     this.expanded.clear();
     const settings = client.modules.find(
-      (m) => m.id === "ClickGuiModule",
+      (m) => m.name === "Click GUI",
     )?.settings;
     this.primary =
       settings?.find((s) => s.name === "Primary Color")?.default || "#2de2c2";
@@ -337,13 +312,18 @@ export class SkeetGUI {
         );
         button.title = category.name;
         const image = element("img");
-        image.src = `assets/skeet/icons/${ICONS[category.id] || "scripts"}.png`;
+        image.src = `assets/skeet/icons/${ICONS[category.id]}`;
         image.alt = "";
         image.width = 32;
         image.height = 32;
         button.append(
           image,
-          element("span", "skeet-category-label", category.name),
+          element(
+            "span",
+            "skeet-category-label",
+            // The rail is too narrow for "Crystal PVP".
+            category.name.replace(" PVP", ""),
+          ),
         );
         button.addEventListener("click", () => {
           this.category = category.id;
@@ -387,7 +367,7 @@ export class SkeetGUI {
       toggle = element("button", "skeet-module-toggle", module.name);
     toggle.setAttribute("aria-pressed", String(state.enabled));
     toggle.setAttribute("aria-label", "Toggle " + module.name);
-    toggle.title = module.description + " · Middle click to bind";
+    toggle.title = module.description.replace(/\.$/, "") + ". Middle click to bind";
     toggle.addEventListener("click", () => {
       state.enabled = !state.enabled;
       card.classList.toggle("enabled", state.enabled);
