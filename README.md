@@ -26,7 +26,7 @@ All asset URLs are relative, so both `username.github.io` and `username.github.i
 
 1. Clone `SkidderClub/Vibe` into a separate folder, so your own work is not touched.
 2. Copy `tools/WebsiteShots.java` to `fabric/src/gametest/java/dev/vibe/fabric/screen/` and follow the setup notes at the top of the file.
-3. In `fabric`, run `gradlew runClientGameTest -PwebsiteOut=<folder> -PwebsiteOnly=data,menu,casino,games,themes,tools,hud,world`. The groups can also run one at a time.
+3. In `fabric`, run `gradlew runClientGameTest -PwebsiteOut=<folder> -PwebsiteOnly=data,menu,casino,games,themes,tools,hud,world,weapons`. The groups can also run one at a time.
 4. In this repository, run `node scripts/export-client.mjs <folder>/client-raw.json <vibe commit>`.
 5. Copy the pictures you want to `assets/screenshots/26.4/` and list them in `js/galleries.js`.
 

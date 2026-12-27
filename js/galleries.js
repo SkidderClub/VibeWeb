@@ -71,6 +71,25 @@ export const GALLERIES = [
     ],
   },
   {
+    id: "weapons",
+    title: "Knives and guns by Vibe",
+    items: [
+      ["KnifeKarambit-Inspect", "Karambit"],
+      ["KnifeButterfly-Inspect", "Butterfly"],
+      ["KnifeM9Bayonet-Inspect", "M9 Bayonet"],
+      ["KnifeFlipKnife-Inspect", "Flip Knife"],
+      ["KnifeHuntsman-Inspect", "Huntsman"],
+      ["KnifeTalon-Inspect", "Talon"],
+      ["KnifeSkeleton-Inspect", "Skeleton"],
+      ["GunRifle-Inspect", "Rifle"],
+      ["GunSniperRifle-Inspect", "Sniper Rifle"],
+      ["GunBullpupRifle-Inspect", "Bullpup Rifle"],
+      ["GunSMG-Inspect", "SMG"],
+      ["GunShotgun-Inspect", "Shotgun"],
+      ["GunHeavyPistol-Inspect", "Heavy Pistol"],
+    ],
+  },
+  {
     id: "editors",
     title: "Editors",
     items: [
@@ -87,12 +106,20 @@ export const GALLERIES = [
   },
   {
     id: "games",
-    title: "Casino and games",
+    title: "Casino",
     items: [
       ["CasinoFloor", "Vibe Royal"],
       ["CasinoSlots", "Book of Vibe"],
       ["CasinoRoulette", "European Roulette"],
       ["CasinoKnifeCase", "Knife Case"],
+      ["CasinoKnifeSpin", "Opening a Knife Case"],
+      ["CasinoGunCase", "Gun Case"],
+    ],
+  },
+  {
+    id: "arcade",
+    title: "Games",
+    items: [
       ["Game-gta7", "GTA7"],
       ["Game-gta8", "GTA8"],
       ["Game-battlefront-battle", "Battlefront 3"],

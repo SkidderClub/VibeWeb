@@ -51,7 +51,7 @@ public final class WebsiteShots {
     }
 
     private static void shot(ClientGameTestContext context, String name) {
-        context.runOnClient(c -> c.gui.toastManager().clear());
+        context.runOnClient(c -> { c.gui.toastManager().clear(); c.gui.hud.getChat().clearMessages(true); });
         context.waitTick();
         Path png = context.takeScreenshot(name);
         try {
@@ -84,7 +84,7 @@ public final class WebsiteShots {
         if (wants("menu")) menus(context);
         if (wants("casino")) attempt("casino", () -> casino(context));
         if (wants("games")) attempt("games", () -> games(context));
-        if (!(wants("themes") || wants("tools") || wants("hud") || wants("world"))) return;
+        if (!(wants("themes") || wants("tools") || wants("hud") || wants("world") || wants("weapons"))) return;
         try (var session = context.worldBuilder().setUseConsistentSettings(false)
                 .adjustSettings(ui -> { ui.setSeed("vibe"); ui.setAllowCommands(true);
                     ui.setGameMode(net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.SelectedGameMode.CREATIVE); }).create()) {
@@ -121,6 +121,7 @@ public final class WebsiteShots {
             if (wants("tools")) tools(context);
             if (wants("hud")) attempt("hud", () -> hud(context, server));
             if (wants("world")) attempt("world", () -> world(context, server, at));
+            if (wants("weapons")) attempt("weapons", () -> weapons(context, server));
         }
     }
 
@@ -331,25 +332,6 @@ public final class WebsiteShots {
             context.waitTicks(30);
             shot(context, "ESP" + mode.replaceAll("[ ,]|Shader", ""));
         });
-        attempt("knives", () -> {
-            var v = m.visuals; var s = v.animation;
-            context.runOnClient(c -> {
-                m.players.module.enabled().set("Off");
-                for (int id : new int[]{264201, 264202, 264203}) { var e = c.level.getEntity(id); if (e != null) e.discard(); }
-                c.player.getInventory().setSelectedSlot(0);
-                v.animations.enabled().set("On");
-                s.itemStyles.get("Swords").setValue(dev.vibe.fabric.module.AnimationSettings.COUNTER_STRIKE);
-                s.offerSkins(dev.vibe.game.slots.KnifeCaseTable.skins().stream().map(Enum::name).toList());
-            });
-            for (String[] k : new String[][]{{"Karambit", "Aurora"}, {"Butterfly", "Nebula"}, {"M9 Bayonet", "Carbon"}, {"Talon", "Nebula"}}) {
-                context.runOnClient(c -> { v.knifeInspect.enabled().set("Off"); s.knife.setValue(k[0]); s.knifeSkin.setValue(k[1]); });
-                context.waitTicks(26);
-                context.runOnClient(c -> v.knifeInspect.enabled().set("On"));
-                context.waitTicks(13);
-                shot(context, "Knife" + k[0].replace(" ", ""));
-            }
-            context.runOnClient(c -> { v.knifeInspect.enabled().set("Off"); v.animations.enabled().set("Off"); });
-        });
         attempt("phone", () -> {
             context.runOnClient(c -> m.phone.module.enabled().set("On"));
             context.waitTicks(40);
@@ -369,6 +351,46 @@ public final class WebsiteShots {
             context.waitTicks(40);
             shot(context, "Ambience");
         });
+    }
+
+    private static void weapons(ClientGameTestContext context, net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server) {
+        var v = VibeFabric.MODULES.visuals;
+        var s = v.animation;
+        items(server);
+        server.runCommand("item replace entity @a weapon.offhand with minecraft:air");
+        server.runCommand("item replace entity @a inventory.0 with minecraft:arrow 64");
+        context.runOnClient(c -> {
+            VibeFabric.HUD.elements.forEach(e -> e.shown.set("Off"));
+            VibeFabric.MODULES.players.module.enabled().set("Off");
+            v.animations.enabled().set("On");
+            s.itemTypes.setValue(Set.of("Swords", "Bow"));
+            for (String type : List.of("Swords", "Bow")) s.itemStyles.get(type).setValue(dev.vibe.fabric.module.AnimationSettings.COUNTER_STRIKE);
+            s.offerSkins(dev.vibe.game.slots.WeaponCase.everything());
+            s.butterflyInspect.setValue("Classic");
+        });
+        // The advancement lines from the new items need to fade out first.
+        context.waitTicks(240);
+        String[] skins = {"Nebula", "Aurora", "Heat Tint", "Koi", "Damascus", "Oil Slick", "Kintsugi", "Magma", "Circuit", "Malachite", "Glacier", "Aurora", "Nebula"};
+        int i = 0;
+        for (var weapon : dev.vibe.fabric.render.Weapon.all()) {
+            String skin = skins[i++];
+            boolean knife = weapon instanceof dev.vibe.fabric.render.KnifeType;
+            attempt("weapon " + weapon.label(), () -> {
+                context.runOnClient(c -> {
+                    c.player.getInventory().setSelectedSlot(knife ? 0 : 1);
+                    s.skinSetting(weapon).setValue(skin);
+                    s.use(weapon);
+                });
+                context.waitTicks(30);
+                String file = (knife ? "Knife" : "Gun") + weapon.label().replace(" ", "");
+                shot(context, file);
+                context.runOnClient(c -> { if (knife) dev.vibe.fabric.render.KnifeView.inspect(); else dev.vibe.fabric.render.GunView.inspect(); });
+                context.waitTicks(22);
+                shot(context, file + "-Inspect");
+                context.waitTicks(80);
+            });
+        }
+        context.runOnClient(c -> v.animations.enabled().set("Off"));
     }
 
     private static void games(ClientGameTestContext context) {
@@ -426,14 +448,25 @@ public final class WebsiteShots {
             shot(context, "CasinoRoulette");
             context.waitTicks(60);
         });
-        attempt("knife case", () -> {
-            context.runOnClient(c -> { at(s, .13, .47); at(s, .905, .133); });
+        attempt("weapon cases", () -> {
+            context.runOnClient(c -> { at(s, .13, .47); at(s, .724, .133); });
             context.waitTicks(12);
             shot(context, "CasinoKnifeCase");
-            context.runOnClient(c -> at(s, .62, .426));
-            context.waitTicks(22);
+            context.runOnClient(c -> at(s, .62, .388));
+            context.waitTicks(26);
             shot(context, "CasinoKnifeSpin");
-            context.waitTicks(80);
+            context.waitTicks(200);
+            shot(context, "CasinoKnifeWin");
+            context.runOnClient(c -> { s.onClose(); s.keyPressed(new KeyEvent(KEY_TAB, 0, 0, false)); });
+            context.waitTicks(5);
+            context.runOnClient(c -> { at(s, .13, .47); at(s, .8135, .133); });
+            context.waitTicks(12);
+            shot(context, "CasinoGunCase");
+            context.runOnClient(c -> at(s, .62, .388));
+            context.waitTicks(26);
+            shot(context, "CasinoGunSpin");
+            context.waitTicks(200);
+            shot(context, "CasinoGunWin");
         });
         context.runOnClient(c -> c.gui.setScreen(new VibeHome()));
         context.waitTicks(5);
@@ -586,7 +619,7 @@ public final class WebsiteShots {
             var ids = new HashSet<String>();
             for (int i = 0; i < list.size(); i++) {
                 var o = list.get(i);
-                if (o.text() || o.json()) continue;
+                if (o.text() || o.json() || o.action()) continue;
                 boolean reachable = base[i] || !show.get(i).isEmpty();
                 var s = new JsonObject();
                 String id = o.label();

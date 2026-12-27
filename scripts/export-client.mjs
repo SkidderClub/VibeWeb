@@ -26,8 +26,10 @@ const modules = raw.modules.map((module) => ({
   // Phone scores and camera poses are saved data, not settings.
   settings: module.settings.filter(
     (setting) =>
-      setting.condition !== "false" ||
-      !["Phone", "Freecam"].includes(module.name),
+      (setting.condition !== "false" ||
+        !["Phone", "Freecam"].includes(module.name)) &&
+      // Key actions have no value to show.
+      !(setting.type === "mode" && !setting.options.length),
   ),
 }));
 const data = {
